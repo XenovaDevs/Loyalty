@@ -109,7 +109,7 @@ export function NotifyToggle({ code }: { code: string }) {
         className={`w-full rounded-[var(--radius)] py-2.5 text-sm font-semibold disabled:opacity-60 ${
           subscribed
             ? "border border-ink"
-            : "border border-spot bg-spot text-paper"
+            : "border border-spot bg-spot text-on-spot"
         }`}
       >
         {busy

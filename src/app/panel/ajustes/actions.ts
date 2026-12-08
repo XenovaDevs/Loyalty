@@ -10,6 +10,7 @@ import {
   type Coords,
 } from "@/lib/maps";
 import { newJoinToken } from "@/lib/ids";
+import { toBrand, isDefaultBrand, contrast, MIN_TEXT_CONTRAST } from "@/lib/brand";
 
 export type FormResult = { error?: string; ok?: boolean } | undefined;
 
@@ -210,6 +211,81 @@ export async function regenerateJoinToken(): Promise<FormResult> {
     where: { id: businessId },
     data: { joinToken: newJoinToken() },
   });
+  revalidatePath("/panel/ajustes");
+  return { ok: true };
+}
+
+// ─── Marca: colores, estilo y logo ──────────────────────────────────────────
+
+const MAX_LOGO_BYTES = 400 * 1024; // el navegador ya lo achica a 512 px
+
+/** Tipo real de la imagen por sus primeros bytes (no confiamos en el nombre). */
+function sniffImage(b: Uint8Array): "image/png" | "image/webp" | "image/jpeg" | null {
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)
+    return "image/png";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (
+    b.length > 12 &&
+    String.fromCharCode(...b.slice(0, 4)) === "RIFF" &&
+    String.fromCharCode(...b.slice(8, 12)) === "WEBP"
+  )
+    return "image/webp";
+  return null;
+}
+
+/**
+ * Guarda la marca del comercio. El logo viene opcional en el mismo envío
+ * ("logo" = archivo nuevo, "removeLogo" = quitarlo).
+ */
+export async function updateBrand(
+  _prev: FormResult,
+  formData: FormData,
+): Promise<FormResult> {
+  const { businessId, user } = await requireBusiness();
+  if (!isOwner(user)) return { error: "Solo el dueño puede cambiar la marca." };
+
+  const brand = toBrand({
+    accent: formData.get("accent"),
+    bg: formData.get("bg"),
+    text: formData.get("text"),
+    stamp: formData.get("stamp"),
+    font: formData.get("font"),
+    corners: formData.get("corners"),
+  });
+  if (contrast(brand.text, brand.bg) < MIN_TEXT_CONTRAST)
+    return { error: "El color del texto casi no se lee sobre el fondo. Elegí uno más contrastado." };
+
+  let logo: { mime: string; data: Uint8Array<ArrayBuffer> } | null | undefined; // undefined = no tocar
+  if (formData.get("removeLogo") === "1") logo = null;
+  const file = formData.get("logo");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_LOGO_BYTES) return { error: "El logo es muy pesado. Probá con otra imagen." };
+    const data = new Uint8Array(await file.arrayBuffer());
+    const mime = sniffImage(data);
+    if (!mime) return { error: "El logo tiene que ser una imagen PNG, JPG o WebP." };
+    logo = { mime, data };
+  }
+
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    if (logo === null) {
+      await tx.businessLogo.deleteMany({ where: { businessId } });
+    } else if (logo) {
+      await tx.businessLogo.upsert({
+        where: { businessId },
+        create: { businessId, mime: logo.mime, data: logo.data, updatedAt: now },
+        update: { mime: logo.mime, data: logo.data, updatedAt: now },
+      });
+    }
+    await tx.business.update({
+      where: { id: businessId },
+      data: {
+        brand: isDefaultBrand(brand) ? null : JSON.stringify(brand),
+        ...(logo === null ? { logoUpdatedAt: null } : logo ? { logoUpdatedAt: now } : {}),
+      },
+    });
+  });
+
   revalidatePath("/panel/ajustes");
   return { ok: true };
 }

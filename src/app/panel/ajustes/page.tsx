@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/ui";
 import { LocationForm } from "./location-form";
 import { NotifyForm } from "./notify-form";
 import { QrSection } from "./qr-section";
+import { BrandForm } from "./brand-form";
+import { parseBrand, logoUrl } from "@/lib/brand";
 
 /** URL pública de la app (la del entorno; si falta, la del request). */
 async function publicBaseUrl(): Promise<string> {
@@ -45,7 +47,14 @@ function Section({
 
 export default async function AjustesPage() {
   const { businessId, user } = await requireBusiness();
-  const b = await prisma.business.findUnique({ where: { id: businessId } });
+  const [b, program] = await Promise.all([
+    prisma.business.findUnique({ where: { id: businessId } }),
+    prisma.program.findFirst({
+      where: { businessId, type: "STAMPS", active: true },
+      orderBy: { createdAt: "asc" },
+      select: { rewardText: true, stampsRequired: true },
+    }),
+  ]);
   if (!b) return null;
 
   const qrUrl = `${await publicBaseUrl()}/q/${b.joinToken}`;
@@ -68,6 +77,21 @@ export default async function AjustesPage() {
           svg={svg}
           pngDataUrl={png}
           fileBase={b.slug}
+          owner={isOwner(user)}
+        />
+      </Section>
+
+      <Section
+        title="Tu marca"
+        description="Logo, colores y estilo de la tarjeta que ven tus clientes (y de la página del QR)."
+      >
+        <BrandForm
+          brand={parseBrand(b.brand)}
+          logoUrl={logoUrl(b)}
+          businessName={b.name}
+          city={b.city}
+          reward={program?.rewardText ?? "Un café de regalo"}
+          stampsRequired={Math.min(20, Math.max(2, program?.stampsRequired ?? 8))}
           owner={isOwner(user)}
         />
       </Section>

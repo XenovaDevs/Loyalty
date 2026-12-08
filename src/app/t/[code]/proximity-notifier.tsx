@@ -12,6 +12,7 @@ type Props = {
   startHour: number | null;
   endHour: number | null;
   messages: string[];
+  icon?: string | null; // logo del comercio (si no, el de Loyalty)
 };
 
 // Tiempo mínimo entre avisos del local (evita spam del navegador).
@@ -31,6 +32,7 @@ export function ProximityNotifier({
   startHour,
   endHour,
   messages,
+  icon,
 }: Props) {
   const [watching, setWatching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export function ProximityNotifier({
         localStorage.setItem(storageKey, String(now));
         new Notification(title, {
           body: msg,
-          icon: "/notification-icon.png",
+          icon: icon ?? "/notification-icon.png",
           badge: "/notification-badge.png",
           lang: "es",
           tag: `loyalty-near-${businessId}`,

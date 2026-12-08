@@ -11,6 +11,24 @@ import { RedeemButton } from "./redeem-button";
 import { UsedStamp } from "./used-stamp";
 import { dayKeyInBusinessTz } from "@/lib/geo";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { BrandHeader } from "@/components/brand-mark";
+import { BrandStyle } from "@/components/brand-style";
+import { parseBrand, logoUrl } from "@/lib/brand";
+import type { Viewport } from "next";
+
+/** Barra del navegador (Android) del color de fondo del comercio. */
+export async function generateViewport({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}): Promise<Viewport> {
+  const { code } = await params;
+  const c = await prisma.customer.findUnique({
+    where: { code: code.toUpperCase() },
+    select: { business: { select: { brand: true } } },
+  });
+  return { themeColor: parseBrand(c?.business.brand).bg };
+}
 
 export default async function CustomerCardPage({
   params,
@@ -64,26 +82,20 @@ export default async function CustomerCardPage({
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
 
   const firstName = customer.name.split(" ")[0];
-  const initial = customer.business.name.charAt(0).toUpperCase();
+  const brand = parseBrand(b.brand);
+  const logo = logoUrl(b);
 
   return (
     <main className="relative z-10 mx-auto flex min-h-dvh max-w-md flex-col px-6 py-10">
+      <BrandStyle brand={brand} />
       <AutoRefresh intervalMs={10000} />
       <QrBanner status={r} nuevo={nuevo === "1"} />
-      <header className="mb-5 flex items-center gap-3 border-b border-line pb-4">
-        <div className="grid size-9 place-items-center rounded-[var(--radius)] border border-ink font-display text-lg font-semibold">
-          {initial}
-        </div>
-        <div>
-          <div className="font-display text-base font-semibold leading-tight">
-            {customer.business.name}
-          </div>
-          {customer.business.city && (
-            <div className="text-[11px] text-faint">
-              Tu tarjeta · {customer.business.city}
-            </div>
-          )}
-        </div>
+      <header className="mb-5 border-b border-line pb-4">
+        <BrandHeader
+          name={b.name}
+          sub={b.city ? `Tu tarjeta · ${b.city}` : null}
+          logoUrl={logo}
+        />
       </header>
 
       <h1 className="font-display text-3xl font-semibold tracking-tight">
@@ -101,7 +113,8 @@ export default async function CustomerCardPage({
         <StampCard
           brandName={customer.business.name}
           brandSub={customer.business.city ?? undefined}
-          logoText={initial}
+          logoUrl={logo}
+          stampIcon={brand.stamp}
           reward={stampMembership.program.rewardText}
           filled={prog.filled}
           required={prog.required}
@@ -131,7 +144,7 @@ export default async function CustomerCardPage({
             <CouponCard
               brandName={customer.business.name}
               brandSub={customer.business.city ?? undefined}
-              logoText={initial}
+              logoUrl={logo}
               reward={m.program.rewardText}
               couponCode={m.program.couponCode}
               expiresAt={m.program.couponExpiresAt}
@@ -168,6 +181,7 @@ export default async function CustomerCardPage({
           startHour={b.notifyStartHour ?? b.openHour}
           endHour={b.notifyEndHour ?? b.closeHour}
           messages={notifyMessages}
+          icon={logo}
         />
       )}
 

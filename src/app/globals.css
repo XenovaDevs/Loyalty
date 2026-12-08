@@ -13,6 +13,8 @@
   --color-line: #cbc7b8;
   --color-spot: #9e3b2b;
   --color-spot-deep: #852f22;
+  /* texto sobre el color principal (botones, sellos); la marca del comercio lo cambia */
+  --color-on-spot: #efede4;
 
   --font-display: var(--font-fraunces);
   --font-sans: var(--font-hanken);

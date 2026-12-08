@@ -1,9 +1,12 @@
+import type { StampIcon } from "@/lib/brand";
+import { BrandHeader } from "./brand-mark";
 import { StampMark } from "./stamp-mark";
 
 type StampCardProps = {
   brandName: string;
   brandSub?: string;
-  logoText: string;
+  logoUrl?: string | null;
+  stampIcon?: StampIcon;
   reward: React.ReactNode;
   filled: number;
   required: number;
@@ -18,7 +21,8 @@ const ROT = [-6, 4, -3, 7, -5, 3, -4, 5, -2, 6];
 export function StampCard({
   brandName,
   brandSub,
-  logoText,
+  logoUrl,
+  stampIcon = "star",
   reward,
   filled,
   required,
@@ -29,24 +33,14 @@ export function StampCard({
   return (
     <div className="relative overflow-hidden rounded-[var(--radius)] border border-ink">
       {complete && (
-        <div className="bg-spot px-3 py-1.5 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-paper">
+        <div className="bg-spot px-3 py-1.5 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-on-spot">
           Premio listo para canjear
         </div>
       )}
 
-      <div className="flex items-center justify-between p-4">
-        <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-[var(--radius)] border border-ink font-display text-lg font-semibold">
-            {logoText}
-          </div>
-          <div>
-            <div className="font-display text-base font-semibold leading-tight">
-              {brandName}
-            </div>
-            {brandSub && <div className="text-[11px] text-faint">{brandSub}</div>}
-          </div>
-        </div>
-        <span className="rounded-[2px] border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-2">
+      <div className="flex items-center justify-between gap-3 p-4">
+        <BrandHeader name={brandName} sub={brandSub} logoUrl={logoUrl} />
+        <span className="shrink-0 rounded-[2px] border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-2">
           Sellos
         </span>
       </div>
@@ -73,10 +67,14 @@ export function StampCard({
               >
                 {on ? (
                   <span
-                    className="stamp-grain relative grid size-full place-items-center rounded-full bg-spot text-paper"
+                    className="stamp-grain relative grid size-full place-items-center rounded-full bg-spot text-on-spot"
                     style={{ transform: `rotate(${ROT[i % ROT.length]}deg)` }}
                   >
-                    <StampMark className="size-1/2 opacity-90" />
+                    <StampMark
+                      className="size-1/2 opacity-90"
+                      icon={stampIcon}
+                      initial={brandName.charAt(0).toUpperCase()}
+                    />
                   </span>
                 ) : next ? (
                   <span className="grid size-full place-items-center rounded-full border border-spot font-mono text-xs font-bold text-spot">

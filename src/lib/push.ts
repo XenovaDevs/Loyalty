@@ -46,7 +46,7 @@ export async function sendPushToCustomer(
   customerId: string,
   // tag: notificaciones con el mismo tag se reemplazan en vez de apilarse
   // (varias idénticas seguidas es una de las señales de spam de Chrome).
-  payload: { title: string; body: string; url?: string; tag?: string },
+  payload: { title: string; body: string; url?: string; tag?: string; icon?: string },
 ): Promise<PushSendResult> {
   ensureConfigured();
   const subs = await prisma.pushSubscription.findMany({

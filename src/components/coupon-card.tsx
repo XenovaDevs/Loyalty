@@ -1,7 +1,9 @@
+import { BrandHeader } from "./brand-mark";
+
 type CouponCardProps = {
   brandName: string;
   brandSub?: string;
-  logoText: string;
+  logoUrl?: string | null;
   reward: string; // "25% OFF en tu primera compra"
   couponCode?: string | null;
   expiresAt?: Date | null;
@@ -12,7 +14,7 @@ type CouponCardProps = {
 export function CouponCard({
   brandName,
   brandSub,
-  logoText,
+  logoUrl,
   reward,
   couponCode,
   expiresAt,
@@ -27,19 +29,9 @@ export function CouponCard({
         </div>
       )}
 
-      <div className="flex items-center justify-between p-4">
-        <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-[var(--radius)] border border-ink font-display text-lg font-semibold">
-            {logoText}
-          </div>
-          <div>
-            <div className="font-display text-base font-semibold leading-tight">
-              {brandName}
-            </div>
-            {brandSub && <div className="text-[11px] text-faint">{brandSub}</div>}
-          </div>
-        </div>
-        <span className="rounded-[2px] border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-2">
+      <div className="flex items-center justify-between gap-3 p-4">
+        <BrandHeader name={brandName} sub={brandSub} logoUrl={logoUrl} />
+        <span className="shrink-0 rounded-[2px] border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-2">
           Cupón
         </span>
       </div>

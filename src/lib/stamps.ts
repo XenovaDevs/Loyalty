@@ -3,6 +3,7 @@ import { withMembershipLock } from "./locks";
 import { deriveBalance, type EventType } from "./loyalty";
 import { dayKeyInBusinessTz } from "./geo";
 import { sendPushToCustomer } from "./push";
+import { logoUrl } from "./brand";
 import { prisma } from "./prisma";
 
 export const QR_STAMP_NOTE = "qr";
@@ -73,7 +74,10 @@ export function notifyRewardReady(customerId: string, code: string, rewardText: 
     try {
       const c = await prisma.customer.findUnique({
         where: { id: customerId },
-        select: { name: true, business: { select: { name: true } } },
+        select: {
+          name: true,
+          business: { select: { id: true, name: true, logoUpdatedAt: true } },
+        },
       });
       if (!c) return;
       await sendPushToCustomer(customerId, {
@@ -81,6 +85,7 @@ export function notifyRewardReady(customerId: string, code: string, rewardText: 
         body: `${c.name.split(" ")[0]}, completaste tu tarjeta de sellos. Tu premio: ${rewardText}`,
         url: `/t/${code}`,
         tag: "loyalty-reward",
+        icon: logoUrl(c.business) ?? undefined,
       });
     } catch {
       // un aviso que no sale no debe romper nada

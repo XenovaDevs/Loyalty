@@ -34,7 +34,7 @@ export function QrBanner({ status, nuevo }: { status?: string; nuevo: boolean })
     <div
       role="status"
       className={`mb-5 border p-4 text-center ${
-        shown.good ? "border-spot bg-spot text-paper" : "border-ink text-ink"
+        shown.good ? "border-spot bg-spot text-on-spot" : "border-ink text-ink"
       }`}
     >
       {welcome && (
