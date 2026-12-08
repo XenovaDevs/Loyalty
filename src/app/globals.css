@@ -13,8 +13,12 @@
   --color-line: #cbc7b8;
   --color-spot: #9e3b2b;
   --color-spot-deep: #852f22;
-  /* texto sobre el color principal (botones, sellos); la marca del comercio lo cambia */
-  --color-on-spot: #efede4;
+  /* Colores que la marca del comercio puede cambiar por elemento (src/lib/brand.ts). */
+  --color-on-spot: #efede4; /* texto sobre los destacados */
+  --color-stamp: #9e3b2b; /* sello lleno */
+  --color-on-stamp: #efede4; /* ícono del sello */
+  --color-btn: #9e3b2b; /* botones */
+  --color-on-btn: #efede4; /* texto de los botones */
 
   --font-display: var(--font-fraunces);
   --font-sans: var(--font-hanken);

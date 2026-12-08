@@ -7,7 +7,7 @@ import { JoinForm } from "./join-form";
 import { AutoStamp } from "./auto-stamp";
 import { BrandHeader } from "@/components/brand-mark";
 import { BrandStyle } from "@/components/brand-style";
-import { parseBrand, logoUrl } from "@/lib/brand";
+import { parseBrand, assetUrls } from "@/lib/brand";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -21,7 +21,7 @@ export async function generateViewport({
   const b = isJoinToken(token)
     ? await prisma.business.findUnique({ where: { joinToken: token }, select: { brand: true } })
     : null;
-  return { themeColor: parseBrand(b?.brand).bg };
+  return { themeColor: parseBrand(b?.brand).page };
 }
 
 /**
@@ -38,7 +38,13 @@ export default async function QrPage({ params }: { params: Promise<{ token: stri
 
   const business = await prisma.business.findUnique({
     where: { joinToken: token },
-    select: { id: true, name: true, city: true, brand: true, logoUpdatedAt: true },
+    select: {
+      id: true,
+      name: true,
+      city: true,
+      brand: true,
+      assets: { select: { kind: true, updatedAt: true } },
+    },
   });
   if (!business) notFound();
 
@@ -48,6 +54,7 @@ export default async function QrPage({ params }: { params: Promise<{ token: stri
     select: { rewardText: true, stampsRequired: true },
   });
 
+  const assets = assetUrls(business.id, business.assets);
   const customerId = await readDeviceCustomer(business.id);
   const customer = customerId
     ? await prisma.customer.findFirst({
@@ -59,9 +66,9 @@ export default async function QrPage({ params }: { params: Promise<{ token: stri
 
   return (
     <main className="relative z-10 mx-auto flex min-h-dvh max-w-md flex-col px-6 py-10">
-      <BrandStyle brand={parseBrand(business.brand)} />
+      <BrandStyle brand={parseBrand(business.brand)} assets={assets} />
       <header className="mb-6 border-b border-line pb-4">
-        <BrandHeader name={business.name} sub={business.city} logoUrl={logoUrl(business)} />
+        <BrandHeader name={business.name} sub={business.city} logoUrl={assets.logo} />
       </header>
 
       {!program ? (

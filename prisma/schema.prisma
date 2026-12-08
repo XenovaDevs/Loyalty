@@ -44,28 +44,29 @@ model Business {
   notifyStartHour Int? // franja del aviso (0-23); null = usa el horario del local
   notifyEndHour   Int?
 
-  // Marca del comercio en la tarjeta del cliente y la página del QR:
-  // colores, ícono del sello, tipografía y esquinas (JSON, ver src/lib/brand.ts).
-  brand         String?
-  // Fecha del logo actual (null = sin logo). Va en la URL del logo para que
-  // el navegador lo pueda cachear para siempre y se renueve al cambiarlo.
-  logoUpdatedAt DateTime?
+  // Marca del comercio en la tarjeta del cliente y la página del QR: colores
+  // por elemento, fondo, sello, tipografías y esquinas (JSON, ver src/lib/brand.ts).
+  brand String?
 
-  logo      BusinessLogo?
+  assets    BusinessAsset[]
   users     User[]
   programs  Program[]
   customers Customer[]
 }
 
-// Logo del comercio (imagen chica, ya achicada en el navegador). En tabla
-// aparte para no traer los bytes cada vez que se lee el comercio.
-model BusinessLogo {
-  businessId String   @id
+// Imágenes de la marca (logo, sello propio, fondo de página y de tarjeta), ya
+// achicadas en el navegador. En tabla aparte para no traer los bytes cada vez
+// que se lee el comercio.
+model BusinessAsset {
+  businessId String
+  kind       String // logo | stamp | page | card
   mime       String // image/png | image/webp | image/jpeg
   data       Bytes
-  updatedAt  DateTime // = Business.logoUpdatedAt (lo pone updateBrand)
+  updatedAt  DateTime // va en la URL (?v=) para cachearla para siempre
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([businessId, kind])
 }
 
 // ─── Usuarios del comercio + auth (Better Auth) ─────────────────────────────

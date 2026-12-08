@@ -3,7 +3,7 @@ import { withMembershipLock } from "./locks";
 import { deriveBalance, type EventType } from "./loyalty";
 import { dayKeyInBusinessTz } from "./geo";
 import { sendPushToCustomer } from "./push";
-import { logoUrl } from "./brand";
+import { assetUrls } from "./brand";
 import { prisma } from "./prisma";
 
 export const QR_STAMP_NOTE = "qr";
@@ -76,7 +76,13 @@ export function notifyRewardReady(customerId: string, code: string, rewardText: 
         where: { id: customerId },
         select: {
           name: true,
-          business: { select: { id: true, name: true, logoUpdatedAt: true } },
+          business: {
+            select: {
+              id: true,
+              name: true,
+              assets: { where: { kind: "logo" }, select: { kind: true, updatedAt: true } },
+            },
+          },
         },
       });
       if (!c) return;
@@ -85,7 +91,7 @@ export function notifyRewardReady(customerId: string, code: string, rewardText: 
         body: `${c.name.split(" ")[0]}, completaste tu tarjeta de sellos. Tu premio: ${rewardText}`,
         url: `/t/${code}`,
         tag: "loyalty-reward",
-        icon: logoUrl(c.business) ?? undefined,
+        icon: assetUrls(c.business.id, c.business.assets).logo,
       });
     } catch {
       // un aviso que no sale no debe romper nada

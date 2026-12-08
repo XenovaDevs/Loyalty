@@ -8,7 +8,7 @@ import { LocationForm } from "./location-form";
 import { NotifyForm } from "./notify-form";
 import { QrSection } from "./qr-section";
 import { BrandForm } from "./brand-form";
-import { parseBrand, logoUrl } from "@/lib/brand";
+import { parseBrand, assetUrls } from "@/lib/brand";
 
 /** URL pública de la app (la del entorno; si falta, la del request). */
 async function publicBaseUrl(): Promise<string> {
@@ -48,7 +48,10 @@ function Section({
 export default async function AjustesPage() {
   const { businessId, user } = await requireBusiness();
   const [b, program] = await Promise.all([
-    prisma.business.findUnique({ where: { id: businessId } }),
+    prisma.business.findUnique({
+      where: { id: businessId },
+      include: { assets: { select: { kind: true, updatedAt: true } } },
+    }),
     prisma.program.findFirst({
       where: { businessId, type: "STAMPS", active: true },
       orderBy: { createdAt: "asc" },
@@ -83,11 +86,11 @@ export default async function AjustesPage() {
 
       <Section
         title="Tu marca"
-        description="Logo, colores y estilo de la tarjeta que ven tus clientes (y de la página del QR)."
+        description="Todo lo que ven tus clientes en su tarjeta y en la página del QR: logo, colores, fondo, sello y tipografías."
       >
         <BrandForm
           brand={parseBrand(b.brand)}
-          logoUrl={logoUrl(b)}
+          assets={assetUrls(b.id, b.assets)}
           businessName={b.name}
           city={b.city}
           reward={program?.rewardText ?? "Un café de regalo"}

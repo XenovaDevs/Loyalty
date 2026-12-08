@@ -4,6 +4,8 @@ type CouponCardProps = {
   brandName: string;
   brandSub?: string;
   logoUrl?: string | null;
+  /** Fondo/bordes/colores propios de la tarjeta (src/lib/brand.ts → cardStyle). */
+  style?: React.CSSProperties;
   reward: string; // "25% OFF en tu primera compra"
   couponCode?: string | null;
   expiresAt?: Date | null;
@@ -15,6 +17,7 @@ export function CouponCard({
   brandName,
   brandSub,
   logoUrl,
+  style,
   reward,
   couponCode,
   expiresAt,
@@ -22,7 +25,10 @@ export function CouponCard({
   who,
 }: CouponCardProps) {
   return (
-    <div className="relative overflow-hidden rounded-[var(--radius)] border border-ink">
+    <div
+      className="relative overflow-hidden rounded-[var(--radius)] border border-ink"
+      style={style}
+    >
       {used && (
         <div className="bg-ink px-3 py-1.5 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-paper">
           Cupón ya utilizado
@@ -36,14 +42,14 @@ export function CouponCard({
         </span>
       </div>
 
-      <hr className="border-t border-dashed border-ink" />
+      <hr className="border-t border-dashed" style={{ borderColor: "inherit" }} />
 
       <div className={`p-4 ${used ? "opacity-50" : ""}`}>
         <p className="font-display text-3xl font-semibold leading-tight">
           {reward}
         </p>
         {couponCode && (
-          <p className="mt-3 inline-block border border-dashed border-ink px-3 py-1.5 font-mono text-lg font-bold tracking-[0.16em]">
+          <p className="mt-3 inline-block border border-dashed px-3 py-1.5 font-mono text-lg font-bold tracking-[0.16em]">
             {couponCode}
           </p>
         )}

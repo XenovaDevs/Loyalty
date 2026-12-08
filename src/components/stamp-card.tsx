@@ -1,18 +1,29 @@
-import type { StampIcon } from "@/lib/brand";
+import type { StampLook } from "@/lib/brand";
 import { BrandHeader } from "./brand-mark";
-import { StampMark } from "./stamp-mark";
+import { StampFace } from "./stamp-face";
 
 type StampCardProps = {
   brandName: string;
   brandSub?: string;
   logoUrl?: string | null;
-  stampIcon?: StampIcon;
+  /** Cómo es el sello lleno (marca del comercio); sin esto, la estrella de siempre. */
+  stamp?: StampLook;
+  /** Fondo/bordes/colores propios de la tarjeta (src/lib/brand.ts → cardStyle). */
+  style?: React.CSSProperties;
   reward: React.ReactNode;
   filled: number;
   required: number;
   who?: string;
   code: string;
   complete?: boolean;
+};
+
+const DEFAULT_STAMP: StampLook = {
+  kind: "icon",
+  icon: "sello",
+  emoji: "",
+  shape: "circle",
+  fit: "contain",
 };
 
 // Rotaciones fijas por índice: los sellos salen "estampados a mano", no perfectos.
@@ -22,7 +33,8 @@ export function StampCard({
   brandName,
   brandSub,
   logoUrl,
-  stampIcon = "star",
+  stamp = DEFAULT_STAMP,
+  style,
   reward,
   filled,
   required,
@@ -30,8 +42,13 @@ export function StampCard({
   code,
   complete,
 }: StampCardProps) {
+  const shape = stamp.shape === "rounded" ? "rounded-[28%]" : "rounded-full";
+  const initial = brandName.charAt(0).toUpperCase();
   return (
-    <div className="relative overflow-hidden rounded-[var(--radius)] border border-ink">
+    <div
+      className="relative overflow-hidden rounded-[var(--radius)] border border-ink"
+      style={style}
+    >
       {complete && (
         <div className="bg-spot px-3 py-1.5 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-on-spot">
           Premio listo para canjear
@@ -45,7 +62,7 @@ export function StampCard({
         </span>
       </div>
 
-      <hr className="border-t border-dashed border-ink" />
+      <hr className="border-t border-dashed" style={{ borderColor: "inherit" }} />
 
       <div className="p-4">
         <p className="font-display text-xl font-semibold">{reward}</p>
@@ -60,28 +77,28 @@ export function StampCard({
             const on = i < filled;
             const next = i === filled && !complete;
             return (
-              <div
-                key={i}
-                className="grid aspect-square place-items-center rounded-full"
-                style={{ gridColumn: "span 1" }}
-              >
+              <div key={i} className="grid aspect-square place-items-center">
                 {on ? (
                   <span
-                    className="stamp-grain relative grid size-full place-items-center rounded-full bg-spot text-on-spot"
+                    className={`relative grid size-full place-items-center ${
+                      stamp.shape === "none"
+                        ? "text-stamp"
+                        : `stamp-grain overflow-hidden bg-stamp text-on-stamp ${shape}`
+                    }`}
                     style={{ transform: `rotate(${ROT[i % ROT.length]}deg)` }}
                   >
-                    <StampMark
-                      className="size-1/2 opacity-90"
-                      icon={stampIcon}
-                      initial={brandName.charAt(0).toUpperCase()}
-                    />
+                    <StampFace look={stamp} initial={initial} />
                   </span>
                 ) : next ? (
-                  <span className="grid size-full place-items-center rounded-full border border-spot font-mono text-xs font-bold text-spot">
+                  <span
+                    className={`grid size-full place-items-center border border-spot font-mono text-xs font-bold text-spot ${shape}`}
+                  >
                     {i + 1}
                   </span>
                 ) : (
-                  <span className="grid size-full place-items-center rounded-full border border-dashed border-line font-mono text-xs text-line">
+                  <span
+                    className={`grid size-full place-items-center border border-dashed border-line font-mono text-xs text-line ${shape}`}
+                  >
                     {i + 1}
                   </span>
                 )}

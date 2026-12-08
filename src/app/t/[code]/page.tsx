@@ -13,7 +13,7 @@ import { dayKeyInBusinessTz } from "@/lib/geo";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BrandHeader } from "@/components/brand-mark";
 import { BrandStyle } from "@/components/brand-style";
-import { parseBrand, logoUrl } from "@/lib/brand";
+import { parseBrand, assetUrls, cardStyle, stampLook } from "@/lib/brand";
 import type { Viewport } from "next";
 
 /** Barra del navegador (Android) del color de fondo del comercio. */
@@ -27,7 +27,7 @@ export async function generateViewport({
     where: { code: code.toUpperCase() },
     select: { business: { select: { brand: true } } },
   });
-  return { themeColor: parseBrand(c?.business.brand).bg };
+  return { themeColor: parseBrand(c?.business.brand).page };
 }
 
 export default async function CustomerCardPage({
@@ -43,7 +43,7 @@ export default async function CustomerCardPage({
   const customer = await prisma.customer.findUnique({
     where: { code: code.toUpperCase() },
     include: {
-      business: true,
+      business: { include: { assets: { select: { kind: true, updatedAt: true } } } },
       memberships: {
         include: { program: true, events: true },
         orderBy: { createdAt: "asc" },
@@ -83,11 +83,13 @@ export default async function CustomerCardPage({
 
   const firstName = customer.name.split(" ")[0];
   const brand = parseBrand(b.brand);
-  const logo = logoUrl(b);
+  const assets = assetUrls(b.id, b.assets);
+  const logo = assets.logo ?? null;
+  const card = cardStyle(brand, assets) as React.CSSProperties;
 
   return (
     <main className="relative z-10 mx-auto flex min-h-dvh max-w-md flex-col px-6 py-10">
-      <BrandStyle brand={brand} />
+      <BrandStyle brand={brand} assets={assets} />
       <AutoRefresh intervalMs={10000} />
       <QrBanner status={r} nuevo={nuevo === "1"} />
       <header className="mb-5 border-b border-line pb-4">
@@ -114,7 +116,8 @@ export default async function CustomerCardPage({
           brandName={customer.business.name}
           brandSub={customer.business.city ?? undefined}
           logoUrl={logo}
-          stampIcon={brand.stamp}
+          stamp={stampLook(brand, assets)}
+          style={card}
           reward={stampMembership.program.rewardText}
           filled={prog.filled}
           required={prog.required}
@@ -145,6 +148,7 @@ export default async function CustomerCardPage({
               brandName={customer.business.name}
               brandSub={customer.business.city ?? undefined}
               logoUrl={logo}
+              style={card}
               reward={m.program.rewardText}
               couponCode={m.program.couponCode}
               expiresAt={m.program.couponExpiresAt}
