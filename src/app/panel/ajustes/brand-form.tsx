@@ -20,6 +20,7 @@ import {
   cardStyle,
   colorsFrom,
   contrast,
+  normalizeHex,
   pageBackground,
   randomColors,
   readableOn,
@@ -194,6 +195,10 @@ function Choice<T extends string>({
   );
 }
 
+/**
+ * Color: selector visual + código hexadecimal escribible a mano (con o sin #,
+ * de 3 o 6 dígitos). El color se aplica apenas el código es válido.
+ */
 function ColorField({
   label,
   value,
@@ -205,19 +210,53 @@ function ColorField({
   onChange: (v: string) => void;
   muted?: boolean;
 }) {
+  // Lo que se está escribiendo (null = mostrar el color actual).
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? value;
+  const digits = text.trim().replace(/^#/, "");
+  const valid = (digits.length === 3 || digits.length === 6) && normalizeHex(text) != null;
+
   return (
-    <label className={`block min-w-0 ${muted ? "opacity-45" : ""}`}>
+    <div className={`block min-w-0 ${muted ? "opacity-45" : ""}`}>
       <span className={`${labelCls} truncate`}>{label}</span>
-      <span className="flex items-center gap-2 border-b border-ink py-1">
+      <span
+        className={`flex items-center gap-2 border-b py-1 ${valid ? "border-ink" : "border-spot"}`}
+      >
         <input
           type="color"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          aria-label={`${label}: elegir color`}
+          onChange={(e) => {
+            setDraft(null);
+            onChange(e.target.value);
+          }}
           className="h-7 w-9 shrink-0 cursor-pointer rounded-[2px] border border-line bg-transparent p-0.5"
         />
-        <span className="truncate font-mono text-[12px] uppercase">{value}</span>
+        <input
+          type="text"
+          value={text.toUpperCase()}
+          aria-label={`${label}: código hexadecimal`}
+          aria-invalid={!valid}
+          maxLength={7}
+          spellCheck={false}
+          autoComplete="off"
+          autoCapitalize="characters"
+          placeholder="#RRGGBB"
+          onChange={(e) => {
+            const v = e.target.value;
+            setDraft(v);
+            const d = v.trim().replace(/^#/, "");
+            const hex = normalizeHex(v);
+            if (hex && (d.length === 3 || d.length === 6)) onChange(hex);
+          }}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          }}
+          className="w-full min-w-0 border-0 bg-transparent font-mono text-base outline-none md:text-[13px]"
+        />
       </span>
-    </label>
+    </div>
   );
 }
 
