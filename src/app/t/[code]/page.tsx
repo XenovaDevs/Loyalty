@@ -177,6 +177,7 @@ export default async function CustomerCardPage({
 
       {notifyOn && (
         <ProximityNotifier
+          code={customer.code}
           businessId={b.id}
           title={b.name}
           lat={b.latitude!}

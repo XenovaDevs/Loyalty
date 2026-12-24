@@ -65,10 +65,12 @@ export function NotifyToggle({ code }: { code: string }) {
         endpoint: string;
         keys: { p256dh: string; auth: string };
       };
-      await savePushSubscription(code, {
+      const saved = await savePushSubscription(code, {
         endpoint: json.endpoint,
         keys: json.keys,
       });
+      // Sin esto decía "Listo" aunque el server la hubiera rechazado.
+      if (!saved.ok) throw new Error("suscripción no guardada");
       setSubscribed(true);
       setMsg("Listo: te vamos a avisar aunque no tengas la tarjeta abierta.");
     } catch {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { updateNotify, type FormResult } from "./actions";
 import { buttonCls } from "@/components/ui";
 
@@ -30,7 +30,16 @@ export function NotifyForm(initial: Props) {
   const [enabled, setEnabled] = useState(initial.enabled);
 
   return (
-    <form action={action} className="flex max-w-xl flex-col gap-5">
+    <form
+      // Con `action={…}` React resetea el formulario al terminar: la casilla
+      // volvía a verse destildada y al guardar de nuevo se apagaba el aviso.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="flex max-w-xl flex-col gap-5"
+    >
       <label className="flex cursor-pointer items-center gap-2.5">
         <input
           type="checkbox"
@@ -100,8 +109,8 @@ export function NotifyForm(initial: Props) {
           </div>
           <p className="-mt-2 text-[12px] text-faint">
             Sin franja, avisa en el horario del local. Funciona con la tarjeta
-            abierta en el teléfono (aunque sea en segundo plano), como mucho un
-            aviso cada 2 horas.
+            abierta en la pantalla del teléfono, como mucho un aviso cada 2
+            horas.
           </p>
         </>
       )}
